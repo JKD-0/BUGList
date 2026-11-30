@@ -1,4 +1,4 @@
-﻿# BUGList
+# BUGList
 
 A per-project bug & TODO list that lives in one `.buglist` file — double-click it, mark things, done.
 
@@ -19,6 +19,7 @@ BUGList 把这些收进项目文件夹里的一个 `.buglist` 文件：双击打
 - **纯本地、零依赖**：Python 标准库 + tkinter；数据是 JSON，可手改、可进版本库
 - **命令行**：`--add` / `--list` / `--mark`，方便脚本或 AI 读写
 - **深色界面**，Win11 深色标题栏，启动不白闪
+- **窗口可置顶**：点右上角的 📌（或按 `Ctrl+T`），写代码时不会被别的窗口盖住
 
 ## 下载与使用
 
@@ -53,6 +54,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 | `Backspace` | 未处理 |
 | `Del` | 删除 |
 | `Space` | 打开 / 收起详情 |
+| `Ctrl+T` | 窗口总在最前（再按取消） |
 | `Esc` | 收起详情 |
 
 点一行展开详情；顶部输入框回车记到上次点的那一栏，也可以直接点「加 BUG / 加 TODO」。

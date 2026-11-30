@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """BUGList —— 项目内的 BUG / TODO 清单（.buglist）。
 
 数据：UTF-8 JSON，跟着项目文件夹走，可读、可手改、可进版本库。
@@ -300,6 +300,7 @@ class BugListWindow:
         self.root.rowconfigure(1, weight=1)
         self.scale = max(1.0, self.root.winfo_fpixels("1i") / 96.0)
         self.show_fixed = tk.BooleanVar(value=False)
+        self.always_on_top = tk.BooleanVar(value=False)
 
         self._build_style()
         self._build_header()
@@ -322,7 +323,7 @@ class BugListWindow:
         self.root.deiconify()
         self.root.lift()
         self.root.attributes("-topmost", True)
-        self.later(400, lambda: self.root.attributes("-topmost", False))
+        self.later(400, self._drop_startup_topmost)
         self.root.focus_force()
 
         if not os.path.exists(self.path):
@@ -487,14 +488,37 @@ class BugListWindow:
         )
         self.subtitle.pack(anchor="w", pady=(self.px(2), 0))
 
+        right_col = tk.Frame(header, bg=COLOR["bg"])
+        right_col.pack(side="right", anchor="ne", fill="y")
+
+        # 标题栏右侧的📌：系统标题栏里插不了控件，这里紧贴关闭按钮正下方
+        self.topmost_button = tk.Label(
+            right_col,
+            text="\ue840",
+            bg=COLOR["bg"],
+            fg=COLOR["muted"],
+            font=("Segoe MDL2 Assets", 11),
+            cursor="hand2",
+            padx=self.px(7),
+            pady=self.px(3),
+        )
+        self.topmost_button.pack(side="top", anchor="e")
+        self.topmost_button.bind("<Button-1>", lambda event: self.toggle_topmost_key())
+        self.topmost_button.bind(
+            "<Enter>", lambda event: self.topmost_button.configure(bg=COLOR["select"])
+        )
+        self.topmost_button.bind(
+            "<Leave>", lambda event: self.topmost_button.configure(bg=COLOR["bg"])
+        )
+
         self.toggle_hint = tk.Label(
-            header,
+            right_col,
             text="点一行 / 空格 看详情",
             bg=COLOR["bg"],
             fg=COLOR["dim"],
             font=self.font(9),
         )
-        self.toggle_hint.pack(side="right", anchor="e")
+        self.toggle_hint.pack(side="top", anchor="e", pady=(self.px(4), 0))
 
     def _subtitle_text(self) -> str:
         project = self.data.get("project") or "未命名项目"
@@ -818,6 +842,7 @@ class BugListWindow:
         self.root.bind("<space>", self.toggle_detail)
         self.root.bind("<Escape>", lambda event: self.hide_detail())
         self.root.bind("<Control-n>", lambda event: self.entry.focus_set())
+        self.root.bind("<Control-t>", lambda event: self.toggle_topmost_key())
         self.root.bind("<F5>", lambda event: self.reload())
 
     def _typing_in_entry(self) -> bool:
@@ -959,6 +984,23 @@ class BugListWindow:
         if item:
             self.populate_detail(item)
         return "break"
+
+    def _drop_startup_topmost(self) -> None:
+        """启动时临时置顶只为了把窗口提到前台，过后按用户的选择恢复。"""
+        if not self.always_on_top.get():
+            self.root.attributes("-topmost", False)
+
+    def toggle_topmost(self) -> None:
+        state = bool(self.always_on_top.get())
+        self.root.attributes("-topmost", state)
+        if state:
+            self.root.lift()
+        self.topmost_button.configure(fg=COLOR["accent"] if state else COLOR["muted"])
+        self.flash("窗口已置顶" if state else "已取消置顶")
+
+    def toggle_topmost_key(self) -> None:
+        self.always_on_top.set(not self.always_on_top.get())
+        self.toggle_topmost()
 
     def _render_markup(self, markup: str) -> None:
         widget = self.detail_text
